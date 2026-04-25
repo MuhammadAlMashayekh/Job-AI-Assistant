@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <div class="max-w-6xl mx-auto py-12 px-4">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-slate-900 mb-2">Job AI Assistant</h1>
+            <p class="text-slate-600 text-lg">Smart resume matching powered by Gemini 2.5 & Llama 3</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <section class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                <div class="space-y-6">
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-3 uppercase tracking-wider">Select AI Engine</label>
+                        <div class="flex gap-4">
+                            <label class="flex-1 flex items-center p-4 border rounded-xl cursor-pointer hover:bg-blue-50 transition border-slate-200" id="label-gemini">
+                                <input type="radio" name="choice" value="1" checked class="w-4 h-4 text-blue-600">
+                                <span class="ml-3 font-semibold text-slate-900">Gemini 2.5</span>
+                            </label>
+                            <label class="flex-1 flex items-center p-4 border rounded-xl cursor-pointer hover:bg-orange-50 transition border-slate-200" id="label-groq">
+                                <input type="radio" name="choice" value="2" class="w-4 h-4 text-orange-600">
+                                <span class="ml-3 font-semibold text-slate-900">Llama 3 (Groq)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">User ID / Name</label>
+                            <input type="text" id="user_id" placeholder="e.g. Muhammad" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none border-slate-300">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Job Title</label>
+                            <input type="text" id="job_title" placeholder="e.g. Backend Dev" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none border-slate-300">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1 uppercase">Company</label>
+                            <input type="text" id="company_name" placeholder="e.g. Google" class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none border-slate-300">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1 uppercase tracking-wider">Resume Content</label>
+                        <textarea id="resume_text" rows="5" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm border-slate-300" placeholder="Paste resume here..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1 uppercase tracking-wider">Job Description</label>
+                        <textarea id="job_description" rows="5" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm border-slate-300" placeholder="Paste job description here..."></textarea>
+                    </div>
+
+                    <button onclick="runAnalysis()" id="analyzeBtn" class="w-full py-4 bg-blue-600 text-white rounded-xl font-bold text-lg hover:bg-blue-700 transition shadow-lg shadow-blue-200 active:scale-[0.98]">
+                        Run Comparison
+                    </button>
+                </div>
+            </section>
+
+            <section id="resultsSection" class="hidden space-y-6">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center">
+                    <h3 class="text-slate-400 uppercase tracking-widest text-xs font-bold mb-2">Match Probability</h3>
+                    <div class="relative inline-flex items-center justify-center">
+                        <span class="text-8xl font-black text-slate-900" id="displayScore">0</span>
+                        <span class="text-2xl font-bold text-slate-400 ml-1">%</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-900 mb-2 flex items-center">
+                        <span class="w-2 h-6 bg-blue-500 rounded-full mr-2"></span> Executive Summary
+                    </h3>
+                    <p id="displaySummary" class="text-slate-600 leading-relaxed text-sm"></p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4">
+                    <div class="bg-rose-50 p-6 rounded-2xl border border-rose-100">
+                        <h3 class="font-bold text-rose-800 mb-2">Missing Skills</h3>
+                        <p id="displaySkills" class="text-rose-700 text-sm italic"></p>
+                    </div>
+                    <div class="bg-emerald-50 p-6 rounded-2xl border border-emerald-100">
+                        <h3 class="font-bold text-emerald-800 mb-2">Optimization Tips</h3>
+                        <p id="displaySuggestions" class="text-emerald-700 text-sm"></p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        async function runAnalysis() {
+            const btn = document.getElementById('analyzeBtn');
+            const results = document.getElementById('resultsSection');
+            
+            // Basic UI Validation
+            const userId = document.getElementById('user_id').value;
+            const resume = document.getElementById('resume_text').value;
+            const jd = document.getElementById('job_description').value;
+
+            if (!userId || !resume || !jd) {
+                alert("Please fill in the User ID, Resume, and Job Description!");
+                return;
+            }
+
+            // UI Loading State
+            btn.innerText = "Analyzing with AI...";
+            btn.disabled = true;
+            btn.classList.replace('bg-blue-600', 'bg-slate-400');
+
+            const payload = {
+                user_id: userId,
+                choice: parseInt(document.querySelector('input[name="choice"]:checked').value),
+                job_title: document.getElementById('job_title').value || "Not Specified",
+                company_name: document.getElementById('company_name').value || "Not Specified",
+                resume_text: resume,
+                job_description: jd
+            };
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/analyze', {
+                    method: 'POST',
+                    mode: 'cors', // Explicitly handle CORS for local file access
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const json = await response.json();
+
+                if (response.ok) {
+                    results.classList.remove('hidden');
+                    document.getElementById('displayScore').innerText = json.data.score;
+                    document.getElementById('displaySummary').innerText = json.data.summary;
+                    document.getElementById('displaySkills').innerText = json.data.missing_skills;
+                    document.getElementById('displaySuggestions').innerText = json.data.improvement_suggestions;
+                    
+                    results.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    alert("Backend Error: " + (json.error || "Unknown Error"));
+                }
+            } catch (err) {
+                alert("Connection Failed. Is run.py running at 127.0.0.1:5000?");
+                console.error("Fetch Error:", err);
+            } finally {
+                btn.innerText = "Run Comparison";
+                btn.disabled = false;
+                btn.classList.replace('bg-slate-400', 'bg-blue-600');
+            }
+        }
+    </script>
+</body>
+</html>
